@@ -505,3 +505,51 @@ def test_update_id_refs_cross_filter_charts_in_scope() -> None:
     # Check global_chart_configuration chartsInScope is updated
     assert metadata["global_chart_configuration"]["chartsInScope"] == [1, 2, 3]
     assert metadata["global_chart_configuration"]["scope"]["excluded"] == [3]
+
+
+def test_update_id_refs_timed_refresh_immune_slices_drops_stale():
+    """Stale chart IDs in timed_refresh_immune_slices are silently dropped."""
+    from superset.commands.dashboard.importers.v1.utils import update_id_refs
+
+    config: dict[str, Any] = {
+        "position": {
+            "CHART1": {
+                "id": "CHART1",
+                "meta": {"chartId": 1, "uuid": "uuid1"},
+                "type": "CHART",
+            },
+        },
+        "metadata": {
+            "timed_refresh_immune_slices": [1, 999],
+            "native_filter_configuration": [],
+        },
+    }
+    chart_ids = {"uuid1": 101}
+    dataset_info: dict[str, dict[str, Any]] = {}
+
+    fixed = update_id_refs(config, chart_ids, dataset_info)
+    assert fixed["metadata"]["timed_refresh_immune_slices"] == [101]
+
+
+def test_update_id_refs_expanded_slices_drops_stale():
+    """Stale chart IDs in expanded_slices are silently dropped."""
+    from superset.commands.dashboard.importers.v1.utils import update_id_refs
+
+    config: dict[str, Any] = {
+        "position": {
+            "CHART1": {
+                "id": "CHART1",
+                "meta": {"chartId": 1, "uuid": "uuid1"},
+                "type": "CHART",
+            },
+        },
+        "metadata": {
+            "expanded_slices": {"1": True, "999": True},
+            "native_filter_configuration": [],
+        },
+    }
+    chart_ids = {"uuid1": 101}
+    dataset_info: dict[str, dict[str, Any]] = {}
+
+    fixed = update_id_refs(config, chart_ids, dataset_info)
+    assert fixed["metadata"]["expanded_slices"] == {"101": True}
